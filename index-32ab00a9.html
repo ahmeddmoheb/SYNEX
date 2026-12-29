@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Interactive simulation of the SYNEX haptic bracelet: four microphones estimate a sound direction and one of four motors vibrates." />
+<title>SYNEX - Haptic Direction Simulation</title>
+<style>
+  :root{
+    --navy:#0B1220;
+    --navy-2:#101c2d;
+    --navy-3:#152438;
+    --line:#1d2f45;
+    --line-2:#26405c;
+    --teal:#0FA598;
+    --teal-light:#35D6C4;
+    --ink:#e9f2f6;
+    --muted:#8ea3b6;
+    --muted-2:#6b7f92;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1100px 620px at 50% -12%, #13253d 0%, rgba(19,37,61,0) 62%),
+      radial-gradient(700px 500px at 92% 8%, rgba(15,165,152,0.10) 0%, rgba(15,165,152,0) 70%),
+      var(--navy);
+    background-color:var(--navy);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .app{
+    max-width:1120px;
+    margin:0 auto;
+    padding:clamp(18px,3.4vw,42px) clamp(14px,3vw,28px) 48px;
+  }
+
+  /* header */
+  .head{margin-bottom:clamp(16px,2.6vw,26px);}
+  .brand{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:12px;letter-spacing:0.22em;text-transform:uppercase;
+    color:var(--teal-light);font-weight:600;margin-bottom:10px;
+  }
+  .brand-mark{
+    width:16px;height:16px;border-radius:50%;
+    border:2px solid var(--teal);
+    box-shadow:0 0 0 4px rgba(15,165,152,0.16);
+    display:inline-block;
+  }
+  h1{
+    font-size:clamp(1.28rem,3.1vw,1.85rem);
+    line-height:1.2;
+    letter-spacing:-0.015em;
+    margin:0 0 8px;
+    font-weight:650;
+  }
+  .lede{
+    margin:0;max-width:62ch;color:var(--muted);
+    font-size:clamp(0.87rem,1.5vw,0.96rem);
+  }
+
+  /* layout */
+  .layout{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 336px;
+    gap:clamp(12px,2vw,20px);
+    align-items:start;
+  }
+  @media (max-width:880px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  /* stage */
+  .stage-card{
+    background:linear-gradient(180deg,rgba(21,36,56,0.72) 0%,rgba(11,18,32,0.5) 100%);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:clamp(10px,1.6vw,16px);
+    box-shadow:0 18px 40px -28px rgba(0,0,0,0.9);
+  }
+  #stage{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:min(70vh,640px);
+    margin:0 auto;
+    touch-action:none;
+    cursor:crosshair;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .hint{
+    margin:8px 4px 2px;
+    color:var(--muted-2);
+    font-size:12px;
+    text-align:center;
+  }
+
+  /* panel */
+  .stage-col{display:flex;flex-direction:column;gap:12px;min-width:0;}
+  .panel{display:flex;flex-direction:column;gap:10px;}
+  .card{
+    background:linear-gradient(180deg,rgba(21,36,56,0.78) 0%,rgba(13,23,38,0.86) 100%);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:13px 14px 14px;
+  }
+  .card h2{
+    margin:0 0 11px;
+    font-size:11px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:600;
+  }
+
+  /* sound select + confidence */
+  .field{display:block;}
+  .field > span{
+    display:block;font-size:12px;color:var(--muted);margin-bottom:6px;
+  }
+  select{
+    width:100%;
+    appearance:none;-webkit-appearance:none;
+    background:var(--navy-2);
+    color:var(--ink);
+    border:1px solid var(--line-2);
+    border-radius:10px;
+    padding:10px 34px 10px 12px;
+    font-size:14px;
+    font-family:inherit;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 19px) 51%,calc(100% - 13px) 51%;
+    background-size:6px 6px,6px 6px;
+    background-repeat:no-repeat;
+  }
+  select:focus-visible,input[type=range]:focus-visible,button:focus-visible{
+    outline:2px solid var(--teal-light);
+    outline-offset:2px;
+  }
+  .smallprint{
+    margin:8px 0 0;
+    font-size:11px;
+    line-height:1.45;
+    color:var(--muted-2);
+  }
+
+  .conf{margin-top:13px;}
+  .conf-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12px;color:var(--muted);margin-bottom:6px;
+  }
+  .conf-head strong{
+    font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;
+    letter-spacing:0.01em;
+  }
+  .bar{
+    height:7px;border-radius:99px;background:#0a1524;
+    border:1px solid var(--line);overflow:hidden;
+  }
+  .bar i{
+    display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--teal) 0%,var(--teal-light) 100%);
+    transition:width 420ms cubic-bezier(.22,.7,.3,1);
+  }
+
+  /* buttons */
+  .btn{
+    width:100%;
+    margin-top:12px;
+    padding:11px 14px;
+    border-radius:11px;
+    border:1px solid var(--line-2);
+    background:var(--navy-3);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:0.01em;
+    cursor:pointer;
+    transition:background 160ms ease,border-color 160ms ease,transform 120ms ease;
+  }
+  .btn:hover{background:#1a2c44;border-color:#2d4a69;}
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{
+    background:linear-gradient(180deg,var(--teal) 0%,#0c8b80 100%);
+    border-color:#12b8a9;
+    color:#03110f;
+  }
+  .btn.primary:hover{background:linear-gradient(180deg,#14b8aa 0%,#0e9a8d 100%);}
+  .btn:disabled{
+    opacity:0.62;cursor:default;transform:none;
+  }
+  .btn.primary:disabled{background:linear-gradient(180deg,#0d7c73 0%,#0a6a62 100%);border-color:#0d7c73;}
+
+  /* readout */
+  .readout{display:flex;align-items:center;gap:16px;}
+  .est{
+    display:flex;align-items:baseline;gap:3px;
+    font-variant-numeric:tabular-nums;
+  }
+  .est .val{
+    font-size:clamp(1.9rem,5.6vw,2.35rem);
+    font-weight:650;
+    letter-spacing:-0.02em;
+    line-height:1;
+    color:var(--teal-light);
+  }
+  .est .unit{font-size:13px;color:var(--muted);margin-left:2px;}
+  .meta{
+    display:grid;gap:3px;font-size:12px;flex:1;min-width:0;
+  }
+  .meta div{display:flex;justify-content:space-between;gap:10px;}
+  .meta span{color:var(--muted);}
+  .meta b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);}
+  .meta b.dim{color:var(--muted-2);font-weight:500;}
+
+  /* motors list */
+  ul.motors{list-style:none;margin:0;padding:0;display:grid;gap:7px;}
+  ul.motors li{
+    display:grid;
+    grid-template-columns:18px 1fr auto;
+    align-items:center;
+    gap:9px;
+    padding:7px 10px;
+    border-radius:10px;
+    border:1px solid transparent;
+    background:#0d1726;
+    transition:background 180ms ease,border-color 180ms ease;
+  }
+  ul.motors .pad{
+    width:15px;height:15px;border-radius:50%;
+    border:1.5px solid var(--teal);
+    background:rgba(15,165,152,0.18);
+    transition:background 180ms ease,box-shadow 180ms ease;
+  }
+  ul.motors .name{font-size:13px;font-weight:550;}
+  ul.motors .range{
+    font-size:11px;color:var(--muted-2);font-variant-numeric:tabular-nums;
+  }
+  ul.motors li.active{
+    background:linear-gradient(90deg,rgba(15,165,152,0.20) 0%,rgba(15,165,152,0.06) 100%);
+    border-color:rgba(53,214,196,0.55);
+  }
+  ul.motors li.active .pad{
+    background:var(--teal-light);
+    box-shadow:0 0 12px rgba(53,214,196,0.85);
+  }
+  ul.motors li.active .name{color:var(--teal-light);}
+
+  /* options */
+  .toggle{
+    display:flex;align-items:center;gap:10px;
+    font-size:13px;color:var(--ink);cursor:pointer;
+    user-select:none;-webkit-user-select:none;
+  }
+  .toggle input{
+    position:absolute;opacity:0;width:0;height:0;
+  }
+  .track{
+    width:38px;height:21px;border-radius:99px;
+    background:#0a1524;border:1px solid var(--line-2);
+    position:relative;flex:0 0 auto;transition:background 180ms ease,border-color 180ms ease;
+  }
+  .track i{
+    position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;
+    background:#5a7186;transition:transform 180ms cubic-bezier(.3,.8,.3,1),background 180ms ease;
+  }
+  .toggle input:checked + .track{background:rgba(15,165,152,0.35);border-color:var(--teal);}
+  .toggle input:checked + .track i{transform:translateX(17px);background:var(--teal-light);}
+  .toggle input:focus-visible + .track{outline:2px solid var(--teal-light);outline-offset:2px;}
+
+  .slider{margin-top:15px;}
+  .slider label{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12px;color:var(--muted);margin-bottom:7px;
+  }
+  .slider label b{
+    color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;font-size:13px;
+  }
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:22px;background:transparent;margin:0;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:5px;border-radius:99px;
+    background:linear-gradient(90deg,rgba(15,165,152,0.65) 0%,rgba(53,214,196,0.65) 100%);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:17px;height:17px;border-radius:50%;
+    background:var(--teal-light);
+    border:2px solid #071019;
+    margin-top:-6px;
+    box-shadow:0 0 0 4px rgba(53,214,196,0.16);
+  }
+  input[type=range]::-moz-range-track{
+    height:5px;border-radius:99px;
+    background:linear-gradient(90deg,rgba(15,165,152,0.65) 0%,rgba(53,214,196,0.65) 100%);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:15px;height:15px;border-radius:50%;border:2px solid #071019;
+    background:var(--teal-light);
+  }
+
+  /* explanation strip */
+  .explain{
+    display:flex;gap:12px;align-items:flex-start;
+    background:linear-gradient(90deg,rgba(15,165,152,0.12) 0%,rgba(15,165,152,0.03) 70%,rgba(15,165,152,0) 100%);
+    border:1px solid var(--line);
+    border-left:3px solid var(--teal);
+    border-radius:12px;
+    padding:13px 16px;
+  }
+  .explain p{
+    margin:0;font-size:clamp(0.86rem,1.5vw,0.95rem);color:#cfdde7;max-width:80ch;
+  }
+  .explain .tag{
+    flex:0 0 auto;font-size:10px;letter-spacing:0.16em;text-transform:uppercase;
+    color:var(--teal-light);font-weight:600;padding-top:3px;
+  }
+  @media (max-width:620px){
+    .explain{flex-direction:column;gap:5px;}
+    .explain .tag{padding-top:0;}
+  }
+
+  .foot{
+    margin-top:18px;color:var(--muted-2);font-size:11.5px;line-height:1.6;max-width:82ch;
+  }
+
+  /* svg styling */
+  #stage text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .mic-label{fill:#9fb4c6;font-size:10.5px;letter-spacing:0.1em;font-weight:600;}
+  .mic-delay{fill:var(--teal-light);font-size:10.5px;font-variant-numeric:tabular-nums;}
+  .motor-label{fill:#7f97ab;font-size:11px;letter-spacing:0.09em;font-weight:600;}
+  .true-label{fill:#8ea3b6;font-size:11.5px;letter-spacing:0.08em;font-weight:600;}
+  .motor .halo{
+    transform-box:fill-box;transform-origin:center;opacity:0;
+  }
+  .motor.active .halo{animation:pulse 0.62s ease-out 3;}
+  .motor.active .pad-core{fill:var(--teal-light);}
+  .motor.active .pad-ring{stroke:var(--teal-light);stroke-width:2.6;}
+  @keyframes pulse{
+    0%{opacity:0.65;transform:scale(0.55);}
+    100%{opacity:0;transform:scale(2.05);}
+  }
+  .source-halo{
+    transform-box:fill-box;transform-origin:center;
+    animation:breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{opacity:0.45;transform:scale(0.9);}
+    50%{opacity:0.9;transform:scale(1.12);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .source-halo{animation:none;opacity:0.6;}
+    .motor.active .halo{animation:none;opacity:0.5;}
+  }
+  #arrowLayer{opacity:0;transition:opacity 260ms ease;}
+  #arrowLayer.show{opacity:1;}
+  #sectorLayer{opacity:0;transition:opacity 320ms ease;}
+  #sectorLayer.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="head">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>SYNEX</span></div>
+    <h1>SYNEX - Haptic Direction Simulation</h1>
+    <p class="lede">A wrist-worn bracelet for deaf and hard-of-hearing users. Four microphones estimate where a sound came from, and the matching vibration motor tells the wearer the direction.</p>
+  </header>
+
+  <main class="layout">
+
+    <div class="stage-col">
+      <section class="stage-card">
+        <svg id="stage" viewBox="0 0 600 600" role="img" aria-label="Top down view of the bracelet with four microphones and four vibration motors, and a draggable sound source around it">
+          <defs>
+            <radialGradient id="bandGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1a2c44" />
+              <stop offset="55%" stop-color="#152438" />
+              <stop offset="100%" stop-color="#0e1a29" />
+            </radialGradient>
+            <radialGradient id="holeGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#0a1421" />
+              <stop offset="100%" stop-color="#0d1a29" />
+            </radialGradient>
+            <radialGradient id="tealGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#0FA598" stop-opacity="0.30" />
+              <stop offset="100%" stop-color="#0FA598" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="srcGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#35D6C4" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#35D6C4" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <circle cx="300" cy="300" r="252" fill="url(#tealGlow)" opacity="0.5" />
+
+          <g id="bandGroup">
+            <circle cx="300" cy="300" r="128" fill="none" stroke="#0b1626" stroke-width="54" />
+            <circle cx="300" cy="300" r="128" fill="none" stroke="url(#bandGrad)" stroke-width="49" />
+            <circle cx="300" cy="300" r="128" fill="none" stroke="#2a4a66" stroke-width="1" opacity="0.75" />
+            <circle cx="300" cy="300" r="104" fill="none" stroke="#2a4a66" stroke-width="1" opacity="0.55" />
+            <circle cx="300" cy="300" r="152" fill="none" stroke="#2a4a66" stroke-width="1" opacity="0.55" />
+            <circle cx="300" cy="300" r="78" fill="url(#holeGrad)" />
+            <g id="motorLayer"></g>
+            <g id="micLayer"></g>
+          </g>
+
+          <g id="sectorLayer"></g>
+          <g id="wavesLayer"></g>
+          <g id="arrowLayer"></g>
+          <g id="sourceLayer"></g>
+        </svg>
+        <p class="hint">Drag the sound source, or tap anywhere in the view to place it. The slider in the panel does the same thing.</p>
+      </section>
+
+      <div class="explain" aria-live="polite">
+        <span class="tag">Output</span>
+        <p id="explain">Move the sound source around the bracelet, then press Detect. The four microphones work out the direction and one of the four motors vibrates.</p>
+      </div>
+    </div>
+
+    <aside class="panel">
+
+      <div class="card">
+        <h2>Detected sound</h2>
+        <label class="field" for="sound">
+          <span>Sound class</span>
+          <select id="sound">
+            <option>Baby crying</option>
+            <option>Glass breaking</option>
+            <option>Car horn</option>
+            <option>Dog barking</option>
+            <option>Siren</option>
+            <option>Door knock</option>
+            <option>Alarm clock</option>
+            <option>Footsteps</option>
+            <option>Background</option>
+          </select>
+        </label>
+        <p class="smallprint">The class labels are examples from the ESC-50 training set.</p>
+
+        <div class="conf">
+          <div class="conf-head"><span>Confidence</span><strong id="confVal">--</strong></div>
+          <div class="bar"><i id="confBar"></i></div>
+        </div>
+
+        <button id="detect" class="btn primary" type="button">Detect</button>
+      </div>
+
+      <div class="card">
+        <h2>Direction</h2>
+        <div class="readout">
+          <div class="est"><span class="val" id="estVal">--</span><span class="unit">deg</span></div>
+          <div class="meta">
+            <div><span>True angle</span><b id="trueVal">45&deg;</b></div>
+            <div><span>Error</span><b class="dim" id="errVal">--</b></div>
+            <div><span>Motor</span><b class="dim" id="motorVal">none</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Motors</h2>
+        <ul class="motors" id="motorList"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Controls</h2>
+        <label class="toggle" for="toa">
+          <input type="checkbox" id="toa" />
+          <span class="track" aria-hidden="true"><i></i></span>
+          <span>Show microphone delays</span>
+        </label>
+        <p class="smallprint" id="toaNote" hidden>Time of arrival relative to the bracelet centre, in microseconds. A negative value means that microphone hears the sound earlier.</p>
+
+        <div class="slider">
+          <label for="angle"><span>Source angle</span><b id="angleVal">45&deg;</b></label>
+          <input type="range" id="angle" min="0" max="359" step="1" value="45" aria-label="Source angle in degrees" />
+        </div>
+
+        <button id="reset" class="btn" type="button">Reset</button>
+      </div>
+
+    </aside>
+  </main>
+
+  <p class="foot">Demonstration build. The classifier here is a menu rather than the trained CNN, the direction estimate is the true angle with a few degrees of jitter rather than a live GCC-PHAT run, and the microphone delays follow a far field timing model on a wrist sized ring.</p>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var CX = 300, CY = 300;
+  var BAND_R = 128;
+  var SOURCE_MIN = 205, SOURCE_MAX = 234;
+  var MIC_RADIUS_M = 0.045;      /* metres, wrist sized ring */
+  var SPEED_OF_SOUND = 343;      /* metres per second */
+  var MAX_DELAY_US = (MIC_RADIUS_M / SPEED_OF_SOUND) * 1e6;
+
+  var MOTORS = [
+    { label: 'Front', angle: 0,   range: '315 to 45' },
+    { label: 'Right', angle: 90,  range: '45 to 135' },
+    { label: 'Back',  angle: 180, range: '135 to 225' },
+    { label: 'Left',  angle: 270, range: '225 to 315' }
+  ];
+  var MICS = [
+    { label: 'MIC 1', angle: 45 },
+    { label: 'MIC 2', angle: 135 },
+    { label: 'MIC 3', angle: 225 },
+    { label: 'MIC 4', angle: 315 }
+  ];
+  var CONF_RANGE = {
+    'Baby crying':    [0.66, 0.93],
+    'Glass breaking': [0.62, 0.91],
+    'Car horn':       [0.48, 0.74],
+    'Dog barking':    [0.60, 0.88],
+    'Siren':          [0.63, 0.90],
+    'Door knock':     [0.55, 0.82],
+    'Alarm clock':    [0.64, 0.92],
+    'Footsteps':      [0.58, 0.86],
+    'Background':     [0.82, 0.98]
+  };
+
+  var svg = document.getElementById('stage');
+  var bandGroup = document.getElementById('bandGroup');
+  var motorLayer = document.getElementById('motorLayer');
+  var micLayer = document.getElementById('micLayer');
+  var sectorLayer = document.getElementById('sectorLayer');
+  var wavesLayer = document.getElementById('wavesLayer');
+  var arrowLayer = document.getElementById('arrowLayer');
+  var sourceLayer = document.getElementById('sourceLayer');
+
+  var soundSelect = document.getElementById('sound');
+  var confVal = document.getElementById('confVal');
+  var confBar = document.getElementById('confBar');
+  var estVal = document.getElementById('estVal');
+  var trueVal = document.getElementById('trueVal');
+  var errVal = document.getElementById('errVal');
+  var motorVal = document.getElementById('motorVal');
+  var motorList = document.getElementById('motorList');
+  var toaToggle = document.getElementById('toa');
+  var toaNote = document.getElementById('toaNote');
+  var angleSlider = document.getElementById('angle');
+  var angleVal = document.getElementById('angleVal');
+  var detectBtn = document.getElementById('detect');
+  var resetBtn = document.getElementById('reset');
+  var explainEl = document.getElementById('explain');
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var state = {
+    trueAngle: 45,
+    sourceRadius: 225,
+    estimate: null,
+    confidence: null,
+    activeMotor: -1,
+    detecting: false,
+    dragging: false,
+    showDelays: false
+  };
+
+  var sourceGroup, sourceHalo, sourceTrueText, micNodes = [], motorNodes = [], motorRows = [];
+
+  /* ---------- geometry helpers ---------- */
+
+  function pt(angleDeg, radius) {
+    var a = (angleDeg - 90) * Math.PI / 180;
+    return { x: CX + radius * Math.cos(a), y: CY + radius * Math.sin(a) };
+  }
+
+  function wrap(deg) {
+    var d = deg % 360;
+    if (d < 0) { d += 360; }
+    return d;
+  }
+
+  function shortestDelta(a, b) {
+    var d = wrap(a - b);
+    if (d > 180) { d -= 360; }
+    return d;
+  }
+
+  function gauss(sigma) {
+    var u = 0, v = 0;
+    while (u === 0) { u = Math.random(); }
+    while (v === 0) { v = Math.random(); }
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * sigma;
+  }
+
+  function el(name, attrs, parent) {
+    var node = document.createElementNS(NS, name);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+          node.setAttribute(k, attrs[k]);
+        }
+      }
+    }
+    if (parent) { parent.appendChild(node); }
+    return node;
+  }
+
+  function motorFor(angle) {
+    return Math.round(wrap(angle) / 90) % 4;
+  }
+
+  /* ---------- build the scene ---------- */
+
+  function buildMotors() {
+    MOTORS.forEach(function (m, i) {
+      var p = pt(m.angle, BAND_R);
+      var g = el('g', { 'class': 'motor' }, motorLayer);
+
+      el('circle', {
+        'class': 'halo', cx: p.x, cy: p.y, r: 21,
+        fill: '#35D6C4', opacity: 0
+      }, g);
+      el('circle', {
+        'class': 'pad-ring', cx: p.x, cy: p.y, r: 17,
+        fill: 'rgba(15,165,152,0.16)', stroke: '#0FA598', 'stroke-width': 1.6
+      }, g);
+      el('circle', {
+        'class': 'pad-core', cx: p.x, cy: p.y, r: 5,
+        fill: '#0FA598', opacity: 0.9
+      }, g);
+
+      var lp = pt(m.angle, 76);
+      el('text', {
+        x: lp.x, y: lp.y + 4, 'text-anchor': 'middle',
+        'class': 'motor-label'
+      }, g).textContent = m.label.toUpperCase();
+
+      motorNodes.push(g);
+
+      var li = document.createElement('li');
+      li.dataset.motor = String(i);
+      var pad = document.createElement('span'); pad.className = 'pad';
+      var name = document.createElement('span'); name.className = 'name'; name.textContent = m.label;
+      var range = document.createElement('span'); range.className = 'range'; range.textContent = m.range;
+      li.appendChild(pad); li.appendChild(name); li.appendChild(range);
+      motorList.appendChild(li);
+      motorRows.push(li);
+    });
+  }
+
+  function buildMics() {
+    MICS.forEach(function (m) {
+      var p = pt(m.angle, BAND_R);
+      var g = el('g', { 'class': 'mic' }, micLayer);
+
+      var mg = el('g', { transform: 'translate(' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ') rotate(' + m.angle + ')' }, g);
+      el('rect', {
+        x: -8.5, y: -8.5, width: 17, height: 17, rx: 4.5,
+        fill: '#0a1524', stroke: '#35D6C4', 'stroke-width': 1.9
+      }, mg);
+      el('circle', { cx: -3, cy: 0, r: 1.5, fill: '#35D6C4', opacity: 0.8 }, mg);
+      el('circle', { cx: 0, cy: 0, r: 1.5, fill: '#35D6C4', opacity: 0.8 }, mg);
+      el('circle', { cx: 3, cy: 0, r: 1.5, fill: '#35D6C4', opacity: 0.8 }, mg);
+
+      var lp = pt(m.angle, 176);
+      el('text', {
+        x: lp.x, y: lp.y + 4, 'text-anchor': 'middle', 'class': 'mic-label'
+      }, g).textContent = m.label;
+
+      var dp = pt(m.angle, 196);
+      var delayText = el('text', {
+        x: dp.x, y: dp.y + 4, 'text-anchor': 'middle',
+        'class': 'mic-delay', opacity: 0
+      }, g);
+      delayText.textContent = '';
+
+      micNodes.push({ group: g, delayText: delayText });
+    });
+  }
+
+  function buildSource() {
+    sourceGroup = el('g', { 'class': 'source', style: 'cursor:grab' }, sourceLayer);
+    sourceHalo = el('circle', {
+      'class': 'source-halo', cx: 0, cy: 0, r: 40,
+      fill: 'url(#srcGlow)'
+    }, sourceGroup);
+    el('circle', { cx: 0, cy: 0, r: 15.5, fill: 'rgba(53,214,196,0.22)' }, sourceGroup);
+    el('circle', { cx: 0, cy: 0, r: 10, fill: '#35D6C4' }, sourceGroup);
+    el('circle', { cx: 0, cy: 0, r: 3.8, fill: '#08121e' }, sourceGroup);
+    sourceTrueText = el('text', {
+      x: 0, y: 0, 'text-anchor': 'middle', 'class': 'true-label'
+    }, sourceLayer);
+  }
+
+  /* ---------- rendering ---------- */
+
+  function renderSource() {
+    var p = pt(state.trueAngle, state.sourceRadius);
+    sourceGroup.setAttribute('transform', 'translate(' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')');
+
+    var tp = pt(state.trueAngle, state.sourceRadius + 29);
+    sourceTrueText.setAttribute('x', tp.x.toFixed(2));
+    sourceTrueText.setAttribute('y', (tp.y + 4).toFixed(2));
+    sourceTrueText.textContent = 'TRUE ' + Math.round(state.trueAngle) + '\u00B0';
+
+    trueVal.textContent = Math.round(state.trueAngle) + '\u00B0';
+    angleVal.textContent = Math.round(state.trueAngle) + '\u00B0';
+    if (String(angleSlider.value) !== String(Math.round(state.trueAngle))) {
+      angleSlider.value = String(Math.round(state.trueAngle));
+    }
+  }
+
+  function renderDelays() {
+    MICS.forEach(function (m, i) {
+      var dt = micNodes[i].delayText;
+      if (!state.showDelays) {
+        dt.setAttribute('opacity', 0);
+        dt.textContent = '';
+        return;
+      }
+      var d = -MAX_DELAY_US * Math.cos((state.trueAngle - m.angle) * Math.PI / 180);
+      var rounded = Math.round(d);
+      var label = (rounded > 0 ? '+' : rounded < 0 ? '\u2212' : '') + Math.abs(rounded) + ' \u00B5s';
+      dt.textContent = label;
+      dt.setAttribute('opacity', 1);
+    });
+    toaNote.hidden = !state.showDelays;
+  }
+
+  function setActiveMotor(index) {
+    state.activeMotor = index;
+    motorNodes.forEach(function (g, i) {
+      g.classList.toggle('active', i === index);
+    });
+    motorRows.forEach(function (row, i) {
+      row.classList.toggle('active', i === index);
+    });
+    if (index < 0) {
+      motorVal.textContent = 'none';
+      motorVal.classList.add('dim');
+    } else {
+      motorVal.textContent = MOTORS[index].label;
+      motorVal.classList.remove('dim');
+    }
+  }
+
+  function clearArrow() {
+    arrowLayer.classList.remove('show');
+    while (arrowLayer.firstChild) { arrowLayer.removeChild(arrowLayer.firstChild); }
+    sectorLayer.classList.remove('show');
+    while (sectorLayer.firstChild) { sectorLayer.removeChild(sectorLayer.firstChild); }
+  }
+
+  function drawArrow(angle) {
+    clearArrow();
+
+    /* sector wedge for the selected motor */
+    var mid = MOTORS[motorFor(angle)].angle;
+    var a0 = (mid - 45 - 90) * Math.PI / 180;
+    var a1 = (mid + 45 - 90) * Math.PI / 180;
+    var rIn = 105, rOut = 152;
+    var x0 = CX + rIn * Math.cos(a0), y0 = CY + rIn * Math.sin(a0);
+    var x1 = CX + rOut * Math.cos(a0), y1 = CY + rOut * Math.sin(a0);
+    var x2 = CX + rOut * Math.cos(a1), y2 = CY + rOut * Math.sin(a1);
+    var x3 = CX + rIn * Math.cos(a1), y3 = CY + rIn * Math.sin(a1);
+    var d = 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) +
+            ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+            ' A' + rOut + ' ' + rOut + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) +
+            ' L' + x3.toFixed(1) + ' ' + y3.toFixed(1) +
+            ' A' + rIn + ' ' + rIn + ' 0 0 1 ' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' Z';
+    el('path', { d: d, fill: 'rgba(53,214,196,0.17)', stroke: 'rgba(53,214,196,0.38)', 'stroke-width': 1 }, sectorLayer);
+
+    /* arrow: shaft plus head */
+    var start = pt(angle, 30);
+    var shaftEnd = pt(angle, 176);
+    var tip = pt(angle, 200);
+    var base = pt(angle, 176);
+    var dx = tip.x - base.x, dy = tip.y - base.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var px = -dy / len * 10, py = dx / len * 10;
+
+    el('line', {
+      x1: start.x, y1: start.y, x2: shaftEnd.x, y2: shaftEnd.y,
+      stroke: '#35D6C4', 'stroke-width': 3.6, 'stroke-linecap': 'round',
+      opacity: 0.95
+    }, arrowLayer);
+    el('polygon', {
+      points: tip.x.toFixed(2) + ',' + tip.y.toFixed(2) + ' ' +
+              (base.x + px).toFixed(2) + ',' + (base.y + py).toFixed(2) + ' ' +
+              (base.x - px).toFixed(2) + ',' + (base.y - py).toFixed(2),
+      fill: '#35D6C4'
+    }, arrowLayer);
+
+    sectorLayer.classList.add('show');
+    arrowLayer.classList.add('show');
+  }
+
+  /* ---------- bracelet shake ---------- */
+
+  var shakeUntil = 0, shakeRaf = 0;
+
+  function shake(durationMs) {
+    if (reduceMotion) { return; }
+    shakeUntil = performance.now() + durationMs;
+    if (shakeRaf) { return; }
+    function frame(now) {
+      var left = shakeUntil - now;
+      if (left <= 0) {
+        bandGroup.removeAttribute('transform');
+        shakeRaf = 0;
+        return;
+      }
+      var amp = 2.4 * (left / durationMs);
+      var dx = (Math.random() * 2 - 1) * amp;
+      var dy = (Math.random() * 2 - 1) * amp;
+      bandGroup.setAttribute('transform', 'translate(' + dx.toFixed(2) + ' ' + dy.toFixed(2) + ')');
+      shakeRaf = requestAnimationFrame(frame);
+    }
+    shakeRaf = requestAnimationFrame(frame);
+  }
+
+  /* ---------- detection ---------- */
+
+  function animateWaves() {
+    return new Promise(function (resolve) {
+      var src = pt(state.trueAngle, state.sourceRadius);
+      var dist = Math.sqrt(Math.pow(src.x - CX, 2) + Math.pow(src.y - CY, 2));
+      var rings = [];
+      for (var i = 0; i < 3; i++) {
+        rings.push(el('circle', {
+          cx: src.x, cy: src.y, r: 5, fill: 'none',
+          stroke: '#35D6C4', 'stroke-width': 2.6, opacity: 0
+        }, wavesLayer));
+      }
+      var travel = reduceMotion ? 260 : 780;
+      var stagger = reduceMotion ? 80 : 235;
+      var t0 = performance.now();
+
+      function frame(now) {
+        var t = now - t0;
+        for (var i = 0; i < rings.length; i++) {
+          var local = t - i * stagger;
+          var c = rings[i];
+          if (local < 0) { c.setAttribute('opacity', 0); continue; }
+          var p = Math.min(local / travel, 1);
+          var ease = 1 - Math.pow(1 - p, 2.1);
+          c.setAttribute('r', (5 + ease * (dist + 34)).toFixed(2));
+          c.setAttribute('opacity', (0.9 * (1 - 0.85 * p)).toFixed(3));
+          c.setAttribute('stroke-width', (2.8 - 1.3 * p).toFixed(2));
+        }
+        if (t < (rings.length - 1) * stagger + travel + 40) {
+          requestAnimationFrame(frame);
+        } else {
+          rings.forEach(function (c) { c.parentNode.removeChild(c); });
+          resolve();
+        }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function confidenceFor(label) {
+    var r = CONF_RANGE[label] || [0.6, 0.9];
+    var v = r[0] + Math.random() * (r[1] - r[0]);
+    return Math.round(v * 100);
+  }
+
+  function explainText(angle, label, conf) {
+    var motor = MOTORS[motorFor(angle)].label.toLowerCase();
+    var deg = Math.round(angle);
+    if (label === 'Background') {
+      return 'The classifier heard background noise only, so the real bracelet would stay silent here. The microphones still place the source at ' + deg + ' degrees, in the ' + motor + ' sector.';
+    }
+    return 'A ' + label.toLowerCase() + ' sound was detected with ' + conf + ' percent confidence. The microphones put the source at ' + deg + ' degrees, which is the ' + motor + ' sector, so that motor vibrates.';
+  }
+
+  function detect() {
+    if (state.detecting) { return; }
+    state.detecting = true;
+    detectBtn.disabled = true;
+    detectBtn.textContent = 'Detecting';
+    angleSlider.disabled = true;
+    clearArrow();
+    setActiveMotor(-1);
+    confVal.textContent = '--';
+    confBar.style.width = '0%';
+    estVal.textContent = '--';
+    errVal.textContent = '--';
+
+    var targetAngle = state.trueAngle;
+
+    animateWaves().then(function () {
+      var est = wrap(targetAngle + gauss(3.0));
+      state.estimate = est;
+      drawArrow(est);
+
+      estVal.textContent = String(Math.round(est));
+      var delta = Math.abs(shortestDelta(est, targetAngle));
+      errVal.textContent = delta.toFixed(1) + '\u00B0';
+      errVal.classList.remove('dim');
+
+      var idx = motorFor(est);
+      setActiveMotor(idx);
+      shake(620);
+
+      var label = soundSelect.value;
+      var conf = confidenceFor(label);
+      state.confidence = conf;
+      confVal.textContent = conf + '%';
+      confBar.style.width = conf + '%';
+      explainEl.textContent = explainText(est, label, conf);
+
+      state.detecting = false;
+      detectBtn.disabled = false;
+      detectBtn.textContent = 'Detect';
+      angleSlider.disabled = false;
+    });
+  }
+
+  /* ---------- source movement ---------- */
+
+  function setSourceFromPointer(evt) {
+    var ctm = svg.getScreenCTM();
+    if (!ctm) { return; }
+    var p = svg.createSVGPoint();
+    p.x = evt.clientX;
+    p.y = evt.clientY;
+    var local = p.matrixTransform(ctm.inverse());
+    var dx = local.x - CX;
+    var dy = CY - local.y;
+    var radius = Math.sqrt(dx * dx + dy * dy);
+    var angle = Math.atan2(dx, dy) * 180 / Math.PI;
+    state.trueAngle = wrap(angle);
+    state.sourceRadius = Math.max(SOURCE_MIN, Math.min(SOURCE_MAX, radius));
+    renderSource();
+    renderDelays();
+    onSourceChanged();
+  }
+
+  function onSourceChanged() {
+    if (state.detecting) { return; }
+    if (state.estimate !== null) {
+      state.estimate = null;
+      clearArrow();
+      setActiveMotor(-1);
+      estVal.textContent = '--';
+      errVal.textContent = '--';
+      errVal.classList.add('dim');
+      confVal.textContent = '--';
+      confBar.style.width = '0%';
+      explainEl.textContent = 'The source moved. Press Detect to run the estimate again.';
+    }
+  }
+
+  svg.addEventListener('pointerdown', function (evt) {
+    if (state.detecting) { return; }
+    state.dragging = true;
+    if (svg.setPointerCapture) {
+      try { svg.setPointerCapture(evt.pointerId); } catch (e) {}
+    }
+    setSourceFromPointer(evt);
+  });
+
+  svg.addEventListener('pointermove', function (evt) {
+    if (!state.dragging || state.detecting) { return; }
+    setSourceFromPointer(evt);
+  });
+
+  function endDrag(evt) {
+    if (!state.dragging) { return; }
+    state.dragging = false;
+    if (svg.releasePointerCapture && evt && evt.pointerId !== undefined) {
+      try { svg.releasePointerCapture(evt.pointerId); } catch (e) {}
+    }
+  }
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('pointerleave', endDrag);
+
+  angleSlider.addEventListener('input', function () {
+    if (state.detecting) { return; }
+    state.trueAngle = wrap(parseFloat(angleSlider.value));
+    renderSource();
+    renderDelays();
+    onSourceChanged();
+  });
+
+  toaToggle.addEventListener('change', function () {
+    state.showDelays = toaToggle.checked;
+    renderDelays();
+  });
+
+  detectBtn.addEventListener('click', detect);
+
+  resetBtn.addEventListener('click', function () {
+    if (state.detecting) { return; }
+    state.trueAngle = 45;
+    state.sourceRadius = 225;
+    state.estimate = null;
+    state.confidence = null;
+    state.showDelays = false;
+    toaToggle.checked = false;
+    soundSelect.value = 'Baby crying';
+    confVal.textContent = '--';
+    confBar.style.width = '0%';
+    estVal.textContent = '--';
+    errVal.textContent = '--';
+    errVal.classList.add('dim');
+    clearArrow();
+    setActiveMotor(-1);
+    renderSource();
+    renderDelays();
+    explainEl.textContent = 'Move the sound source around the bracelet, then press Detect. The four microphones work out the direction and one of the four motors vibrates.';
+    detectBtn.disabled = false;
+    detectBtn.textContent = 'Detect';
+    state.detecting = false;
+  });
+
+  /* ---------- init ---------- */
+  buildMotors();
+  buildMics();
+  buildSource();
+  setActiveMotor(-1);
+  renderSource();
+  renderDelays();
+})();
+</script>
+</body>
+</html>
